@@ -47,9 +47,20 @@ $('signin').onclick=async()=>{
  if(error){msg('loginmsg',error.message);return} await enter();
 };
 async function enter(){
- const {data:{user}}=await client.auth.getUser();
+ const {data:{user},error:userError}=await client.auth.getUser();
+ if(userError||!user){show('login',true);msg('loginmsg','تعذر قراءة جلسة الدخول: '+(userError?.message||'لا يوجد مستخدم مسجل'));return}
  const {data:role,error}=await client.from('s7_admins').select('user_id').eq('user_id',user.id).maybeSingle();
- if(error||!role){await client.auth.signOut();show('login',true);msg('loginmsg','هذا الحساب ليس ضمن قائمة أدمن S7 FPS.');return}
+ if(error){
+   show('login',true);
+   msg('loginmsg','خطأ عند فحص صلاحية الأدمن ('+(error.code||'بدون رمز')+'): '+error.message+' — افحص سياسات RLS واتصال Supabase.');
+   return;
+ }
+ if(!role){
+   await client.auth.signOut();
+   show('login',true);
+   msg('loginmsg','الحساب مسجل الدخول، لكن UID غير موجود ضمن s7_admins في مشروع Supabase المتصل. UID الحالي: '+user.id);
+   return;
+ }
  show('login',false);show('dashboard',true);$('who').textContent='مسجل الدخول: '+user.email;await load();
 }
 async function load(){
