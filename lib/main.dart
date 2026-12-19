@@ -1,124 +1,248 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:video_player/video_player.dart';
 
 void main() => runApp(const S7FpsApp());
+
+const _bg = Color(0xFF080D18);
+const _panel = Color(0xFF121B2B);
+const _cyan = Color(0xFF35D8F2);
 
 class S7FpsApp extends StatelessWidget {
   const S7FpsApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    const bg = Color(0xFF080D18);
-    const panel = Color(0xFF121B2B);
-    const cyan = Color(0xFF35D8F2);
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'S7 FPS',
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: bg,
-        colorScheme: ColorScheme.fromSeed(seedColor: cyan, brightness: Brightness.dark),
-        useMaterial3: true,
-      ),
-      home: const StudioHome(),
-    );
-  }
+  Widget build(BuildContext context) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'S7 FPS',
+        theme: ThemeData(
+          brightness: Brightness.dark,
+          scaffoldBackgroundColor: _bg,
+          colorScheme: ColorScheme.fromSeed(seedColor: _cyan, brightness: Brightness.dark),
+          useMaterial3: true,
+        ),
+        home: const StudioHome(),
+      );
 }
 
-class StudioHome extends StatelessWidget {
+class StudioHome extends StatefulWidget {
   const StudioHome({super.key});
 
-  static const features = <(IconData, String, String)>[
-    (Icons.auto_awesome, 'AI 4K Enhance', 'رفع وضوح الفيديو'),
-    (Icons.speed, 'FPS & Motion', 'تحسين سلاسة الحركة'),
-    (Icons.grain, 'AI Denoise', 'تقليل التشويش'),
-    (Icons.hdr_on, 'HDR & Colors', 'تحسين الألوان والإضاءة'),
-    (Icons.sports_esports, 'PUBG Presets', 'إعدادات مخصصة لمقاطع PUBG'),
-    (Icons.video_library, 'TikTok Studio', 'تجهيز الفيديو للنشر'),
-    (Icons.cloud_queue, 'AI Cloud', 'معالجة سحابية — تتطلب خدمة'),
-    (Icons.compare, 'Before / After', 'مقارنة النتيجة قبل وبعد'),
-  ];
+  @override
+  State<StudioHome> createState() => _StudioHomeState();
+}
+
+class _StudioHomeState extends State<StudioHome> {
+  final List<File> _videos = [];
+  VideoPlayerController? _player;
+  int _selected = 0;
+  bool _loading = false;
+  String _preset = 'PUBG';
+  String _resolution = '1080p';
+
+  Future<void> _pickVideos() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.video,
+        allowMultiple: true,
+        withData: false,
+      );
+      if (result == null) return;
+      final files = result.files.where((f) => f.path != null).map((f) => File(f.path!)).toList();
+      if (files.isEmpty) {
+        _message('تعذر الوصول إلى ملفات الفيديو المحددة.');
+        return;
+      }
+      setState(() {
+        for (final file in files) {
+          if (!_videos.any((v) => v.path == file.path)) _videos.add(file);
+        }
+        _selected = _videos.length - files.length < 0 ? 0 : _selected;
+      });
+      await _openVideo(_videos.length - files.length < 0 ? 0 : _videos.indexWhere((v) => v.path == files.first.path));
+    } catch (e) {
+      _message('صار خطأ أثناء اختيار الفيديو.');
+    }
+  }
+
+  Future<void> _openVideo(int index) async {
+    if (index < 0 || index >= _videos.length) return;
+    setState(() {
+      _loading = true;
+      _selected = index;
+    });
+    final old = _player;
+    _player = null;
+    await old?.dispose();
+    final controller = VideoPlayerController.file(_videos[index]);
+    try {
+      await controller.initialize();
+      await controller.setLooping(true);
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+      setState(() {
+        _player = controller;
+        _loading = false;
+      });
+    } catch (_) {
+      await controller.dispose();
+      if (mounted) {
+        setState(() => _loading = false);
+        _message('ما قدرنا نفتح هذا الفيديو. جرّب ملف MP4 آخر.');
+      }
+    }
+  }
+
+  void _message(String value) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+  }
 
   @override
-  Widget build(BuildContext context) {
-    const cyan = Color(0xFF35D8F2);
-    const panel = Color(0xFF121B2B);
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF080D18),
-        title: const Text('S7 FPS', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5)),
-        actions: const [Padding(padding: EdgeInsets.only(right: 16), child: Icon(Icons.account_circle_outlined))],
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(18),
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [Color(0xFF153A54), Color(0xFF17213A)]),
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: cyan.withValues(alpha: .35)),
-              ),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('S7 NEURAL ENGINE', style: TextStyle(color: cyan, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2)),
-                const SizedBox(height: 10),
-                const Text('خلّي مقاطعك أوضح', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 6),
-                const Text('استوديو تحسين فيديوهات PUBG و TikTok', style: TextStyle(color: Colors.white70)),
-                const SizedBox(height: 18),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () => _showNotice(context),
-                    icon: const Icon(Icons.add_photo_alternate_outlined),
-                    label: const Text('اختيار فيديو للتجربة'),
-                    style: FilledButton.styleFrom(backgroundColor: cyan, foregroundColor: const Color(0xFF06111B), padding: const EdgeInsets.symmetric(vertical: 15)),
-                  ),
-                ),
-              ]),
-            ),
-            const SizedBox(height: 24),
-            const Text('أدوات الاستوديو', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: features.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 1.25),
-              itemBuilder: (context, index) {
-                final item = features[index];
-                return Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(17), border: Border.all(color: Colors.white10)),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(item.$1, color: cyan, size: 27),
-                    const SizedBox(height: 10),
-                    Text(item.$2, style: const TextStyle(fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 4),
-                    Text(item.$3, style: const TextStyle(color: Colors.white60, fontSize: 11)),
-                  ]),
-                );
-              },
-            ),
-            const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(14)),
-              child: const Row(children: [
-                Icon(Icons.info_outline, color: cyan),
-                SizedBox(width: 10),
-                Expanded(child: Text('هذه نسخة الواجهة الأولية. ميزات تحسين الفيديو بالذكاء الاصطناعي ستُضاف وتُختبر لاحقاً.', style: TextStyle(color: Colors.white70, fontSize: 12))),
-              ]),
-            ),
-          ],
+  void dispose() {
+    _player?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(
+          backgroundColor: _bg,
+          title: const Text('S7 FPS', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+          actions: const [Padding(padding: EdgeInsets.only(right: 16), child: Icon(Icons.account_circle_outlined))],
         ),
-      ),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(18),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(colors: [Color(0xFF153A54), Color(0xFF17213A)]),
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: _cyan.withValues(alpha: .35)),
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('S7 NEURAL ENGINE', style: TextStyle(color: _cyan, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2)),
+                  const SizedBox(height: 10),
+                  const Text('خلّي مقاطعك أوضح', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 6),
+                  const Text('استوديو فيديوهات PUBG و TikTok', style: TextStyle(color: Colors.white70)),
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: _pickVideos,
+                      icon: const Icon(Icons.video_library_outlined),
+                      label: const Text('اختيار فيديو أو عدة فيديوهات'),
+                      style: FilledButton.styleFrom(backgroundColor: _cyan, foregroundColor: const Color(0xFF06111B), padding: const EdgeInsets.symmetric(vertical: 15)),
+                    ),
+                  ),
+                ]),
+              ),
+              const SizedBox(height: 22),
+              const Text('معاينة الفيديو', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 10),
+              _preview(),
+              if (_videos.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                const Text('قائمة الفيديوهات', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                ...List.generate(_videos.length, (i) => Card(
+                  color: _panel,
+                  child: ListTile(
+                    selected: i == _selected,
+                    leading: const Icon(Icons.movie_outlined, color: _cyan),
+                    title: Text(_videos[i].uri.pathSegments.last, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(i == _selected ? 'قيد المعاينة' : 'اضغط للمعاينة'),
+                    trailing: IconButton(
+                      tooltip: 'إزالة',
+                      icon: const Icon(Icons.close),
+                      onPressed: () async {
+                        setState(() => _videos.removeAt(i));
+                        if (_videos.isEmpty) {
+                          await _player?.dispose();
+                          setState(() => _player = null);
+                        } else {
+                          await _openVideo((_selected >= _videos.length ? _videos.length - 1 : _selected));
+                        }
+                      },
+                    ),
+                    onTap: () => _openVideo(i),
+                  ),
+                )),
+              ],
+              const SizedBox(height: 20),
+              const Text('إعدادات المشروع', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 10),
+              _settings(),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(14)),
+                child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(Icons.info_outline, color: _cyan),
+                  SizedBox(width: 10),
+                  Expanded(child: Text('اختيار الفيديو والمعاينة والقائمة المتعددة تعمل. أدوات تحسين AI والتصدير السريع والسحابي ما زالت تحتاج محرك معالجة فعلي وخدمة خلفية؛ الإعدادات هنا لا تغيّر الفيديو بعد.', style: TextStyle(color: Colors.white70, fontSize: 12))),
+                ]),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  Widget _preview() {
+    if (_loading) {
+      return Container(height: 210, decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(18)), child: const Center(child: CircularProgressIndicator()));
+    }
+    final player = _player;
+    if (player == null || !player.value.isInitialized) {
+      return Container(
+        height: 190,
+        decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(18)),
+        child: const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.play_circle_outline, size: 54, color: _cyan),
+          SizedBox(height: 8),
+          Text('اختَر فيديو حتى تظهر المعاينة', style: TextStyle(color: Colors.white70)),
+        ])),
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(18)),
+      child: Column(children: [
+        AspectRatio(aspectRatio: player.value.aspectRatio, child: ClipRRect(borderRadius: BorderRadius.circular(12), child: VideoPlayer(player))),
+        IconButton.filledTonal(
+          onPressed: () => setState(() => player.value.isPlaying ? player.pause() : player.play()),
+          icon: Icon(player.value.isPlaying ? Icons.pause : Icons.play_arrow),
+        ),
+      ]),
     );
   }
 
-  static void _showNotice(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('اختيار الفيديو والمعالجة الفعلية قيد التطوير في النسخة التجريبية.')),
-    );
-  }
+  Widget _settings() => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(16)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('نوع المقطع', style: TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, children: [
+            for (final p in ['PUBG', 'TikTok', 'عام'])
+              ChoiceChip(label: Text(p), selected: _preset == p, onSelected: (_) => setState(() => _preset = p)),
+          ]),
+          const SizedBox(height: 12),
+          const Text('دقة التصدير المستهدفة', style: TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, children: [
+            for (final r in ['720p', '1080p', '1440p', '4K'])
+              ChoiceChip(label: Text(r), selected: _resolution == r, onSelected: (_) => setState(() => _resolution = r)),
+          ]),
+          const SizedBox(height: 8),
+          Text('المحدد: $_preset • $_resolution', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+        ]),
+      );
 }
