@@ -41,6 +41,7 @@ class _StudioHomeState extends State<StudioHome> {
   bool _loading = false;
   String _preset = 'PUBG';
   String _resolution = '1080p';
+  double _previewStrength = 0.65;
 
   Future<void> _pickVideos() async {
     try {
@@ -148,6 +149,10 @@ class _StudioHomeState extends State<StudioHome> {
               const Text('معاينة الفيديو', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
               const SizedBox(height: 10),
               _preview(),
+              const SizedBox(height: 18),
+              const Text('معاينة بعد التحسين', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 10),
+              _afterPreview(),
               if (_videos.isNotEmpty) ...[
                 const SizedBox(height: 18),
                 const Text('قائمة الفيديوهات', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
@@ -187,7 +192,7 @@ class _StudioHomeState extends State<StudioHome> {
                 child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Icon(Icons.info_outline, color: _cyan),
                   SizedBox(width: 10),
-                  Expanded(child: Text('اختيار الفيديو والمعاينة والقائمة المتعددة تعمل. أدوات تحسين AI والتصدير السريع والسحابي ما زالت تحتاج محرك معالجة فعلي وخدمة خلفية؛ الإعدادات هنا لا تغيّر الفيديو بعد.', style: TextStyle(color: Colors.white70, fontSize: 12))),
+                  Expanded(child: Text('اختيار الفيديو والمعاينة قبل وبعد تعملان. تأثير المقارنة الحالي معاينة لونية فقط ولا يغيّر الملف الأصلي. خدمة AI Cloud والتصدير النهائي يحتاجان خادم معالجة فعلياً.', style: TextStyle(color: Colors.white70, fontSize: 12))),
                 ]),
               ),
             ],
@@ -222,6 +227,63 @@ class _StudioHomeState extends State<StudioHome> {
         ),
       ]),
     );
+  }
+
+  Widget _afterPreview() {
+    final player = _player;
+    if (_loading || player == null || !player.value.isInitialized) {
+      return Container(
+        height: 190,
+        decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(18)),
+        child: const Center(child: Text('اختَر فيديو أولاً لعرض المقارنة', style: TextStyle(color: Colors.white70))),
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(18)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: AspectRatio(
+            aspectRatio: player.value.aspectRatio,
+            child: ColorFiltered(
+              colorFilter: ColorFilter.matrix(_previewMatrix(_previewStrength)),
+              child: VideoPlayer(player),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(children: [
+          const Expanded(child: Text('قوة تأثير المعاينة')),
+          Text('${(_previewStrength * 100).round()}%'),
+        ]),
+        Slider(
+          value: _previewStrength,
+          onChanged: (value) => setState(() => _previewStrength = value),
+          min: 0,
+          max: 1,
+        ),
+        const Text('هذه معاينة لونية داخل التطبيق فقط؛ لا يتم حفظ التغيير داخل ملف الفيديو.', style: TextStyle(color: Colors.white60, fontSize: 11)),
+      ]),
+    );
+  }
+
+  List<double> _previewMatrix(double strength) {
+    final contrast = 1.0 + (0.18 * strength);
+    final saturation = 1.0 + (0.22 * strength);
+    final t = (1 - contrast) * 128;
+    const r = 0.213;
+    const g = 0.715;
+    const b = 0.072;
+    final sr = (1 - saturation) * r;
+    final sg = (1 - saturation) * g;
+    final sb = (1 - saturation) * b;
+    return [
+      (sr + saturation) * contrast, sg * contrast, sb * contrast, 0, t,
+      sr * contrast, (sg + saturation) * contrast, sb * contrast, 0, t,
+      sr * contrast, sg * contrast, (sb + saturation) * contrast, 0, t,
+      0, 0, 0, 1, 0,
+    ];
   }
 
   Widget _settings() => Container(
