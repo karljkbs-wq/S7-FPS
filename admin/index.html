@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>S7 FPS Admin</title>
+<style>
+:root{color-scheme:dark;font-family:Tahoma,Arial,sans-serif}*{box-sizing:border-box}body{margin:0;background:#0b1020;color:#eef2ff;min-height:100vh}
+.wrap{max-width:1050px;margin:auto;padding:28px 16px}.brand{display:flex;align-items:center;gap:12px;margin-bottom:24px}.logo{width:46px;height:46px;border-radius:14px;background:#7c3aed;display:grid;place-items:center;font-weight:bold}
+h1{font-size:23px;margin:0}p{color:#aab4ce}.panel{background:#141c31;border:1px solid #283451;border-radius:16px;padding:20px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}label{display:block;font-size:13px;color:#c6cee0;margin:8px 0}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #354362;background:#0d1528;color:#fff}
+button{border:0;border-radius:10px;padding:12px 16px;background:#7c3aed;color:white;font-weight:bold;cursor:pointer;margin:8px 4px 0 0}button.secondary{background:#34415d}button.danger{background:#a8324a}
+table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:right;padding:12px;border-bottom:1px solid #2b3650;font-size:13px}th{color:#b9c4dc}
+.tablewrap{overflow:auto}.muted{color:#9aa8c5;font-size:12px}.hidden{display:none}.stats{font-size:25px;font-weight:bold}.status{padding:4px 9px;border-radius:20px;background:#263957}
+#message{white-space:pre-wrap;color:#fbbf24}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+</style>
+</head>
+<body><main class="wrap">
+<div class="brand"><div class="logo">S7</div><div><h1>S7 FPS Admin</h1><p style="margin:4px 0">إدارة اشتراكات PRO</p></div></div>
+<section id="setup" class="panel">
+<h2>إعداد الاتصال</h2><p>أدخل رابط مشروع Supabase ومفتاح anon / publishable العام. لا تضع service_role أو أي مفتاح سري هنا.</p>
+<div class="grid"><div><label>Supabase Project URL</label><input id="url" placeholder="https://xxxx.supabase.co"></div><div><label>Anon / Publishable key</label><input id="key" placeholder="مفتاح المشروع العام"></div></div>
+<button id="connect">اتصال</button><div id="message"></div>
+</section>
+<section id="login" class="panel hidden"><h2>دخول الأدمن</h2><div class="grid"><div><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username"></div><div><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password"></div></div><button id="signin">تسجيل الدخول</button><div id="loginmsg"></div></section>
+<section id="dashboard" class="hidden">
+<div class="top"><div><h2>لوحة التحكم</h2><p id="who" class="muted"></p></div><button id="logout" class="secondary">تسجيل خروج</button></div>
+<div class="grid"><div class="panel"><p>كل الاشتراكات</p><div class="stats" id="total">0</div></div><div class="panel"><p>اشتراكات فعّالة</p><div class="stats" id="active">0</div></div><div class="panel"><p>منتهية / ملغاة</p><div class="stats" id="inactive">0</div></div></div>
+<div class="panel"><div class="top"><h3>الاشتراكات</h3><button id="refresh" class="secondary">تحديث</button></div><div class="tablewrap"><table><thead><tr><th>User ID</th><th>الخطة</th><th>الحالة</th><th>الانتهاء</th><th>إجراء</th></tr></thead><tbody id="rows"></tbody></table></div><p class="muted">يعرض هذا الجدول سجلات الاشتراكات فقط؛ لا يعرض البريد الإلكتروني لأن جدول المصادقة محمي.</p></div>
+<div class="panel"><h3>إضافة اشتراك لمستخدم</h3><div class="grid"><div><label>User ID</label><input id="newuid" placeholder="UUID لحساب المستخدم"></div><div><label>تاريخ الانتهاء</label><input id="expiry" type="date"></div></div><button id="add">إضافة PRO</button><div id="actionmsg"></div></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+let client=null;
+const $=id=>document.getElementById(id);
+const msg=(id,t)=>$(id).textContent=t;
+function show(id,on){$(id).classList.toggle('hidden',!on)}
+$('connect').onclick=async()=>{
+ const u=$('url').value.trim(),k=$('key').value.trim();
+ if(!u||!k){msg('message','أدخل الرابط والمفتاح العام.');return}
+ try{client=window.supabase.createClient(u,k);const {data:{session}}=await client.auth.getSession();show('setup',false);show('login',!session);if(session)await enter();else msg('loginmsg','الاتصال جاهز. سجّل الدخول.')}
+ catch(e){msg('message',e.message)}
+};
+$('signin').onclick=async()=>{
+ const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+ if(error){msg('loginmsg',error.message);return} await enter();
+};
+async function enter(){
+ const {data:{user}}=await client.auth.getUser();
+ const {data:role,error}=await client.from('s7_admins').select('user_id').eq('user_id',user.id).maybeSingle();
+ if(error||!role){await client.auth.signOut();show('login',true);msg('loginmsg','هذا الحساب ليس ضمن قائمة أدمن S7 FPS.');return}
+ show('login',false);show('dashboard',true);$('who').textContent='مسجل الدخول: '+user.email;await load();
+}
+async function load(){
+ const {data,error}=await client.from('s7_subscriptions').select('id,user_id,plan,status,expires_at,created_at').order('created_at',{ascending:false});
+ if(error){msg('actionmsg',error.message);return}
+ const list=data||[];$('total').textContent=list.length;$('active').textContent=list.filter(x=>x.status==='active'&&(!x.expires_at||new Date(x.expires_at)>new Date())).length;$('inactive').textContent=list.length-Number($('active').textContent);
+ $('rows').innerHTML='';
+ for(const s of list){const tr=document.createElement('tr');
+ for(const v of [s.user_id,s.plan,s.status,s.expires_at?new Date(s.expires_at).toLocaleDateString('en-CA'):'بدون تاريخ']){const td=document.createElement('td');td.textContent=v;tr.appendChild(td)}
+ const td=document.createElement('td'),sel=document.createElement('select');for(const v of ['active','expired','cancelled']){const o=document.createElement('option');o.value=v;o.textContent=v;o.selected=v===s.status;sel.appendChild(o)}
+ const b=document.createElement('button');b.textContent='حفظ';b.onclick=async()=>{const {error}=await client.from('s7_subscriptions').update({status:sel.value}).eq('id',s.id);msg('actionmsg',error?error.message:'تم تحديث الحالة');if(!error)load()};
+ td.append(sel,b);tr.appendChild(td);$('rows').appendChild(tr)}
+}
+$('add').onclick=async()=>{
+ const uid=$('newuid').value.trim(),date=$('expiry').value;
+ if(!uid){msg('actionmsg','أدخل User ID.');return}
+ const {error}=await client.from('s7_subscriptions').insert({user_id:uid,plan:'PRO',status:'active',expires_at:date?new Date(date+'T23:59:59').toISOString():null});
+ msg('actionmsg',error?error.message:'تمت إضافة الاشتراك');if(!error){$('newuid').value='';$('expiry').value='';await load()}
+};
+$('refresh').onclick=load;
+$('logout').onclick=async()=>{await client.auth.signOut();show('dashboard',false);show('login',true)};
+</script></body></html>
