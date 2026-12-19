@@ -46,6 +46,32 @@ jobs:
           PY
       - name: Install dependencies
         run: flutter pub get
+      - name: Set compile SDK 36 for Android plugin modules
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          cache = Path.home() / ".pub-cache" / "hosted" / "pub.dev"
+          changed = []
+          patterns = [
+              (re.compile(r"(?m)^(\\s*compileSdk\\s*=\\s*)(?:flutter\\.compileSdkVersion|\\d+)"), r"\\g<1>36"),
+              (re.compile(r"(?m)^(\\s*compileSdkVersion\\s+)(?:flutter\\.compileSdkVersion|\\d+)"), r"\\g<1>36"),
+              (re.compile(r"(?m)^(\\s*compileSdk\\s+)(?:flutter\\.compileSdkVersion|\\d+)"), r"\\g<1>36"),
+          ]
+          for path in cache.glob("*/android/build.gradle*"):
+              original = path.read_text()
+              updated = original
+              for pattern, replacement in patterns:
+                  updated = pattern.sub(replacement, updated)
+              if updated != original:
+                  path.write_text(updated)
+                  changed.append(str(path))
+          picker = [p for p in changed if "/file_picker-" in p]
+          if not picker:
+              raise SystemExit("Could not update file_picker Android compileSdk; inspect its Gradle file")
+          print("Updated Android plugin compileSdk to 36:")
+          print("\\n".join(changed))
+          PY
       - name: Build release APK
         run: flutter build apk --release
       - name: Upload APK
