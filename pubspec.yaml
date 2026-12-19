@@ -1,7 +1,7 @@
 name: s7_fps
-description: S7 FPS - AI video enhancement studio for PUBG and TikTok.
+description: S7 FPS - video studio for PUBG and TikTok.
 publish_to: "none"
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  file_picker: ^8.1.7
+  video_player: ^2.9.2
 
 dev_dependencies:
   flutter_test:
