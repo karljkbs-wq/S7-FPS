@@ -1,11 +1,18 @@
 # S7 FPS
 
-Android-first Flutter starter for an AI-assisted video enhancement studio focused on PUBG and TikTok clips.
+Android-first Flutter video studio for PUBG and TikTok clips.
 
-## Current status
+## Implemented in v0.2.0
 
-This first commit provides the initial app interface and an Android APK build workflow. Video picking, real AI enhancement, cloud processing, exports, and subscriptions are not implemented yet.
+- Pick one or multiple video files from the device.
+- Preview the selected video with play/pause.
+- Browse and remove videos from the current session list.
+- Select a content preset (PUBG, TikTok, general) and a target-resolution preference.
+
+## Not implemented yet
+
+Real AI super-resolution, frame interpolation/FPS conversion, denoising, HDR processing, batch rendering/export, cloud inference, and subscriptions are **not** implemented by this build. The preset and resolution choices are currently project preferences only and do not alter the video. A production enhancement pipeline requires validated on-device models or a secured cloud inference service and a rendering/export pipeline.
 
 ## Build
 
-GitHub Actions -> Build S7 FPS Android APK -> Run workflow. Download the `S7-FPS-Android-APK` artifact after a successful run.
+GitHub Actions -> Build S7 FPS Android APK. Download the `S7-FPS-Android-APK` artifact after a successful run.
