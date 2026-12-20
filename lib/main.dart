@@ -145,14 +145,33 @@ class _StudioHomeState extends State<StudioHome> {
                   ),
                 ]),
               ),
-              const SizedBox(height: 22),
-              const Text('معاينة الفيديو', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 20),
+              const Text('أدوات S7', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
               const SizedBox(height: 10),
-              _preview(),
-              const SizedBox(height: 18),
-              const Text('معاينة بعد التحسين', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+              _toolGrid(),
+              const SizedBox(height: 20),
+              const Text('مقارنة قبل وبعد', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
               const SizedBox(height: 10),
-              _afterPreview(),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('قبل التحسين', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 7),
+                      _preview(),
+                    ]),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('بعد التحسين', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 7),
+                      _afterPreview(),
+                    ]),
+                  ),
+                ],
+              ),
               if (_videos.isNotEmpty) ...[
                 const SizedBox(height: 18),
                 const Text('قائمة الفيديوهات', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
@@ -196,6 +215,82 @@ class _StudioHomeState extends State<StudioHome> {
                 ]),
               ),
             ],
+          ),
+        ),
+      );
+
+  Widget _toolGrid() => GridView.count(
+        crossAxisCount: 2,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        childAspectRatio: 1.75,
+        children: [
+          _toolTile(
+            icon: Icons.video_library_outlined,
+            title: 'اختيار فيديو',
+            subtitle: 'افتح مقطعك',
+            onTap: _pickVideos,
+          ),
+          _toolTile(
+            icon: Icons.auto_awesome,
+            title: 'تحسين المعاينة',
+            subtitle: 'عدّل قوة التأثير',
+            onTap: () => setState(() => _previewStrength = (_previewStrength + .15).clamp(0.0, 1.0)),
+          ),
+          _toolTile(
+            icon: Icons.tune,
+            title: 'إعدادات الجودة',
+            subtitle: 'PUBG و TikTok',
+            onTap: () => _message('إعدادات المشروع موجودة أسفل الصفحة.'),
+          ),
+          _toolTile(
+            icon: Icons.music_video_outlined,
+            title: 'TikTok Studio',
+            subtitle: 'أدوات النشر',
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: const Text('TikTok Studio'),
+                content: const Text('تمت إضافة مدخل TikTok Studio. النشر المباشر يحتاج ربط حساب TikTok وتفعيل صلاحية النشر الرسمية. حالياً لا يتم رفع الفيديو تلقائياً من التطبيق.'),
+                actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('حسناً'))],
+              ),
+            ),
+          ),
+        ],
+      );
+
+  Widget _toolTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) => Material(
+        color: _panel,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: _cyan.withValues(alpha: .16)),
+            ),
+            child: Row(children: [
+              Icon(icon, color: _cyan, size: 25),
+              const SizedBox(width: 9),
+              Expanded(child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  const SizedBox(height: 3),
+                  Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 10)),
+                ],
+              )),
+            ]),
           ),
         ),
       );
