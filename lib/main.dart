@@ -179,7 +179,6 @@ class _StudioHomeState extends State<StudioHome> {
         name: name,
         filePath: file.path,
         fileExtension: 'mp4',
-        mimeType: MimeType.mp4,
         album: 'S7',
       );
       _message('تم حفظ الفيديو داخل Movies/S7 في الاستوديو.');
