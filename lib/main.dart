@@ -7,8 +7,10 @@ import 'package:video_player/video_player.dart';
 void main() => runApp(const S7FpsApp());
 
 const _bg = Color(0xFF080D18);
-const _panel = Color(0xFF121B2B);
+const _panel = Color(0xFF15102B);
 const _cyan = Color(0xFF35D8F2);
+const _purple = Color(0xFF8B20FF);
+const _purpleBright = Color(0xFFB20CFF);
 
 class S7FpsApp extends StatelessWidget {
   const S7FpsApp({super.key});
@@ -20,7 +22,7 @@ class S7FpsApp extends StatelessWidget {
         theme: ThemeData(
           brightness: Brightness.dark,
           scaffoldBackgroundColor: _bg,
-          colorScheme: ColorScheme.fromSeed(seedColor: _cyan, brightness: Brightness.dark),
+          colorScheme: ColorScheme.fromSeed(seedColor: _purple, brightness: Brightness.dark),
           useMaterial3: true,
         ),
         home: const StudioHome(),
@@ -113,7 +115,7 @@ class _StudioHomeState extends State<StudioHome> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
           backgroundColor: _bg,
-          title: const Text('S7 FPS', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+          title: const Text('S7 FPS', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5, fontStyle: FontStyle.italic)),
           actions: const [Padding(padding: EdgeInsets.only(right: 16), child: Icon(Icons.account_circle_outlined))],
         ),
         body: SafeArea(
@@ -123,16 +125,16 @@ class _StudioHomeState extends State<StudioHome> {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: [Color(0xFF153A54), Color(0xFF17213A)]),
+                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF35106D), Color(0xFF17102E), Color(0xFF090D1B)]),
                   borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: _cyan.withValues(alpha: .35)),
+                  border: Border.all(color: _purple.withValues(alpha: .75), width: 1.4),
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('S7 NEURAL ENGINE', style: TextStyle(color: _cyan, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2)),
+                  const Text('♛  S7 FPS  •  VIDEO ENHANCEMENT STUDIO', style: TextStyle(color: _cyan, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2)),
                   const SizedBox(height: 10),
-                  const Text('خلّي مقاطعك أوضح', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
+                  const Text('Make Your Gameplay Better'), style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
                   const SizedBox(height: 6),
-                  const Text('استوديو فيديوهات PUBG و TikTok', style: TextStyle(color: Colors.white70)),
+                  const Text('استوديو تحسين فيديوهات PUBG و TikTok'), style: TextStyle(color: Colors.white70)),
                   const SizedBox(height: 18),
                   SizedBox(
                     width: double.infinity,
@@ -140,7 +142,7 @@ class _StudioHomeState extends State<StudioHome> {
                       onPressed: _pickVideos,
                       icon: const Icon(Icons.video_library_outlined),
                       label: const Text('اختيار فيديو أو عدة فيديوهات'),
-                      style: FilledButton.styleFrom(backgroundColor: _cyan, foregroundColor: const Color(0xFF06111B), padding: const EdgeInsets.symmetric(vertical: 15)),
+                      style: FilledButton.styleFrom(backgroundColor: _purpleBright, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 15), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                     ),
                   ),
                 ]),
@@ -150,7 +152,7 @@ class _StudioHomeState extends State<StudioHome> {
               const SizedBox(height: 10),
               _toolGrid(),
               const SizedBox(height: 20),
-              const Text('مقارنة قبل وبعد', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+              const Text('معاينة قبل وبعد التحسين', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
               const SizedBox(height: 10),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -225,39 +227,18 @@ class _StudioHomeState extends State<StudioHome> {
         mainAxisSpacing: 10,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        childAspectRatio: 1.75,
+        childAspectRatio: 1.9,
         children: [
-          _toolTile(
-            icon: Icons.video_library_outlined,
-            title: 'اختيار فيديو',
-            subtitle: 'افتح مقطعك',
-            onTap: _pickVideos,
-          ),
-          _toolTile(
-            icon: Icons.auto_awesome,
-            title: 'تحسين المعاينة',
-            subtitle: 'عدّل قوة التأثير',
-            onTap: () => setState(() => _previewStrength = (_previewStrength + .15).clamp(0.0, 1.0)),
-          ),
-          _toolTile(
-            icon: Icons.tune,
-            title: 'إعدادات الجودة',
-            subtitle: 'PUBG و TikTok',
-            onTap: () => _message('إعدادات المشروع موجودة أسفل الصفحة.'),
-          ),
-          _toolTile(
-            icon: Icons.music_video_outlined,
-            title: 'TikTok Studio',
-            subtitle: 'أدوات النشر',
-            onTap: () => showDialog<void>(
-              context: context,
-              builder: (context) => AlertDialog(
-                title: const Text('TikTok Studio'),
-                content: const Text('تمت إضافة مدخل TikTok Studio. النشر المباشر يحتاج ربط حساب TikTok وتفعيل صلاحية النشر الرسمية. حالياً لا يتم رفع الفيديو تلقائياً من التطبيق.'),
-                actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('حسناً'))],
-              ),
-            ),
-          ),
+          _toolTile(icon: Icons.high_quality, title: 'تحسين الفيديو', subtitle: 'رفع الدقة حتى 4K', onTap: _pickVideos),
+          _toolTile(icon: Icons.music_video_outlined, title: 'TikTok Studio', subtitle: 'تحرير وتجهيز للنشر', onTap: () => _message('النشر المباشر يحتاج ربط حساب TikTok وصلاحيات النشر الرسمية.')),
+          _toolTile(icon: Icons.memory, title: 'AI Upscale', subtitle: 'زيادة الدقة بالذكاء الاصطناعي', onTap: () => _message('واجهة AI Upscale جاهزة للتصميم؛ محرك المعالجة الفعلي يحتاج ربط نموذج مرخّص.')),
+          _toolTile(icon: Icons.graphic_eq, title: 'AI Denoise', subtitle: 'تقليل التشويش', onTap: () => _message('واجهة AI Denoise جاهزة؛ المعالجة الفعلية غير مفعّلة بعد.')),
+          _toolTile(icon: Icons.diamond_outlined, title: 'AI Sharpen', subtitle: 'تحسين وضوح التفاصيل', onTap: () => _message('واجهة AI Sharpen جاهزة؛ المعالجة الفعلية غير مفعّلة بعد.')),
+          _toolTile(icon: Icons.center_focus_strong, title: 'AI Stabilize', subtitle: 'تثبيت الفيديو', onTap: () => _message('واجهة AI Stabilize جاهزة؛ المعالجة الفعلية غير مفعّلة بعد.')),
+          _toolTile(icon: Icons.directions_run, title: 'Frame Interpolation', subtitle: 'زيادة FPS وتنعيم الحركة', onTap: () => _message('واجهة Frame Interpolation جاهزة؛ المعالجة الفعلية غير مفعّلة بعد.')),
+          _toolTile(icon: Icons.water_drop_outlined, title: 'Motion Deblur', subtitle: 'تقليل ضبابية الحركة', onTap: () => _message('واجهة Motion Deblur جاهزة؛ المعالجة الفعلية غير مفعّلة بعد.')),
+          _toolTile(icon: Icons.wb_sunny_outlined, title: 'HDR Enhance', subtitle: 'تحسين الألوان والإضاءة', onTap: () => _message('واجهة HDR Enhance جاهزة؛ المعالجة الفعلية غير مفعّلة بعد.')),
+          _toolTile(icon: Icons.face_retouching_natural, title: 'Face Restore', subtitle: 'تحسين تفاصيل الوجوه', onTap: () => _message('واجهة Face Restore جاهزة؛ المعالجة الفعلية غير مفعّلة بعد.')),
         ],
       );
 
@@ -267,7 +248,7 @@ class _StudioHomeState extends State<StudioHome> {
     required String subtitle,
     required VoidCallback onTap,
   }) => Material(
-        color: _panel,
+        color: const Color(0xFF17112D),
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -276,10 +257,10 @@ class _StudioHomeState extends State<StudioHome> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _cyan.withValues(alpha: .16)),
+              border: Border.all(color: _purple.withValues(alpha: .65), width: 1.15),
             ),
             child: Row(children: [
-              Icon(icon, color: _cyan, size: 25),
+              Icon(icon, color: _purpleBright, size: 27),
               const SizedBox(width: 9),
               Expanded(child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -297,13 +278,13 @@ class _StudioHomeState extends State<StudioHome> {
 
   Widget _preview() {
     if (_loading) {
-      return Container(height: 210, decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(18)), child: const Center(child: CircularProgressIndicator()));
+      return Container(height: 210, decoration: BoxDecoration(color: const Color(0xFF17112D), borderRadius: BorderRadius.circular(18), border: Border.all(color: _purple.withValues(alpha: .45))), child: const Center(child: CircularProgressIndicator()));
     }
     final player = _player;
     if (player == null || !player.value.isInitialized) {
       return Container(
         height: 190,
-        decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: const Color(0xFF17112D), borderRadius: BorderRadius.circular(18), border: Border.all(color: _purple.withValues(alpha: .45))),
         child: const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.play_circle_outline, size: 54, color: _cyan),
           SizedBox(height: 8),
