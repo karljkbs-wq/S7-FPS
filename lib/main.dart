@@ -43,6 +43,7 @@ class StudioHome extends StatefulWidget {
 class _StudioHomeState extends State<StudioHome> {
   final List<File> _videos = [];
   VideoPlayerController? _player;
+  VideoPlayerController? _processedPlayer;
   int _selected = 0;
   bool _loading = false;
   bool _processing = false;
@@ -80,6 +81,8 @@ class _StudioHomeState extends State<StudioHome> {
 
   Future<void> _openVideo(int index) async {
     _processedFile = null;
+    await _processedPlayer?.dispose();
+    _processedPlayer = null;
     if (index < 0 || index >= _videos.length) return;
     setState(() {
       _loading = true;
@@ -138,8 +141,16 @@ class _StudioHomeState extends State<StudioHome> {
       final code = await session.getReturnCode();
       final output = File(outputPath);
       if (ReturnCode.isSuccess(code) && await output.exists() && await output.length() > 0) {
-        if (!mounted) return;
+        final processedController = VideoPlayerController.file(output);
+        await processedController.initialize();
+        await processedController.setLooping(true);
+        if (!mounted) {
+          await processedController.dispose();
+          return;
+        }
+        await _processedPlayer?.dispose();
         setState(() {
+          _processedPlayer = processedController;
           _processedFile = output;
           _processProgress = 1;
         });
@@ -187,6 +198,7 @@ class _StudioHomeState extends State<StudioHome> {
   @override
   void dispose() {
     _player?.dispose();
+    _processedPlayer?.dispose();
     super.dispose();
   }
 
@@ -408,7 +420,7 @@ class _StudioHomeState extends State<StudioHome> {
   }
 
   Widget _afterPreview() {
-    final player = _player;
+    final player = _processedPlayer ?? _player;
     if (_loading || player == null || !player.value.isInitialized) {
       return Container(
         height: 190,
@@ -441,7 +453,7 @@ class _StudioHomeState extends State<StudioHome> {
           min: 0,
           max: 1,
         ),
-        const Text('هذه معاينة لونية داخل التطبيق فقط؛ لا يتم حفظ التغيير داخل ملف الفيديو.', style: TextStyle(color: Colors.white60, fontSize: 11)),
+        Text(_processedPlayer != null ? 'هذه معاينة الملف المعالج فعلياً.' : 'قبل المعالجة: هذه معاينة لونية فقط.', style: const TextStyle(color: Colors.white60, fontSize: 11)),
       ]),
     );
   }
