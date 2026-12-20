@@ -3,6 +3,10 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:ffmpeg_kit_flutter_new_full/ffmpeg_kit.dart';
+import 'package:ffmpeg_kit_flutter_new_full/return_code.dart';
+import 'package:file_saver/file_saver.dart';
 
 void main() => runApp(const S7FpsApp());
 
@@ -41,6 +45,10 @@ class _StudioHomeState extends State<StudioHome> {
   VideoPlayerController? _player;
   int _selected = 0;
   bool _loading = false;
+  bool _processing = false;
+  bool _saving = false;
+  File? _processedFile;
+  double _processProgress = 0;
   String _preset = 'PUBG';
   String _resolution = '1080p';
   double _previewStrength = 0.65;
@@ -71,6 +79,7 @@ class _StudioHomeState extends State<StudioHome> {
   }
 
   Future<void> _openVideo(int index) async {
+    _processedFile = null;
     if (index < 0 || index >= _videos.length) return;
     setState(() {
       _loading = true;
@@ -97,6 +106,76 @@ class _StudioHomeState extends State<StudioHome> {
         setState(() => _loading = false);
         _message('ما قدرنا نفتح هذا الفيديو. جرّب ملف MP4 آخر.');
       }
+    }
+  }
+
+
+  Future<void> _process4k() async {
+    if (_videos.isEmpty || _selected >= _videos.length) {
+      _message('اختَر فيديو أولاً.');
+      return;
+    }
+    if (_processing) return;
+    setState(() {
+      _processing = true;
+      _processedFile = null;
+      _processProgress = 0;
+    });
+    try {
+      final temp = await getTemporaryDirectory();
+      final outputPath = '${temp.path}/S7_4K_${DateTime.now().millisecondsSinceEpoch}.mp4';
+      final inputPath = _videos[_selected].path;
+      final scale = _resolution == '4K'
+          ? 'scale=3840:2160:force_original_aspect_ratio=decrease,pad=3840:2160:(ow-iw)/2:(oh-ih)/2,setsar=1'
+          : _resolution == '1440p'
+              ? 'scale=2560:1440:force_original_aspect_ratio=decrease,pad=2560:1440:(ow-iw)/2:(oh-ih)/2,setsar=1'
+              : _resolution == '1080p'
+                  ? 'scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1'
+                  : 'scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1';
+      String q(String value) => "'${value.replaceAll("'", "'\\''")}'";
+      final command = '-y -i ${q(inputPath)} -vf "$scale" -c:v mpeg4 -q:v 2 -c:a aac -b:a 192k -movflags +faststart ${q(outputPath)}';
+      final session = await FFmpegKit.execute(command);
+      final code = await session.getReturnCode();
+      final output = File(outputPath);
+      if (ReturnCode.isSuccess(code) && await output.exists() && await output.length() > 0) {
+        if (!mounted) return;
+        setState(() {
+          _processedFile = output;
+          _processProgress = 1;
+        });
+        _message('اكتملت معالجة الفيديو. تگدر هسه تحفظ الناتج.');
+      } else {
+        final logs = await session.getOutput();
+        throw Exception(logs ?? 'FFmpeg processing failed');
+      }
+    } catch (e) {
+      _message('فشلت المعالجة. جرّب فيديو MP4 آخر أو دقة أقل.');
+    } finally {
+      if (mounted) setState(() => _processing = false);
+    }
+  }
+
+  Future<void> _saveProcessed() async {
+    final file = _processedFile;
+    if (file == null || !await file.exists()) {
+      _message('ماكو ملف ناتج جاهز للحفظ.');
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      final name = 'S7_4K_${DateTime.now().millisecondsSinceEpoch}';
+      await FileSaver.instance.saveToGallery(
+        name: name,
+        filePath: file.path,
+        fileExtension: 'mp4',
+        mimeType: MimeType.mp4,
+        album: 'S7',
+      );
+      _message('تم حفظ الفيديو داخل Movies/S7 في الاستوديو.');
+    } catch (_) {
+      _message('تعذر الحفظ. تحقق من صلاحيات الصور والفيديو.');
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -151,6 +230,29 @@ class _StudioHomeState extends State<StudioHome> {
               const Text('أدوات S7', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
               const SizedBox(height: 10),
               _toolGrid(),
+              if (_videos.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                SizedBox(width: double.infinity, child: FilledButton.icon(
+                  onPressed: _processing ? null : _process4k,
+                  icon: _processing ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.auto_awesome),
+                  label: Text(_processing ? 'جاري المعالجة...' : 'ابدأ تحسين المقطع'),
+                  style: FilledButton.styleFrom(backgroundColor: _purpleBright, padding: const EdgeInsets.symmetric(vertical: 14)),
+                )),
+                if (_processing) ...[
+                  const SizedBox(height: 8),
+                  const LinearProgressIndicator(),
+                  const SizedBox(height: 4),
+                  const Text('المعالجة جارية على الجهاز؛ قد تستغرق وقتاً حسب طول الفيديو والدقة.', style: TextStyle(color: Colors.white60, fontSize: 11)),
+                ],
+                if (_processedFile != null) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(width: double.infinity, child: FilledButton.icon(
+                    onPressed: _saving ? null : _saveProcessed,
+                    icon: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.save_alt),
+                    label: Text(_saving ? 'جاري الحفظ...' : 'حفظ المقطع'),
+                  )),
+                ],
+              ],
               const SizedBox(height: 20),
               const Text('معاينة قبل وبعد التحسين', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
               const SizedBox(height: 10),
@@ -213,7 +315,7 @@ class _StudioHomeState extends State<StudioHome> {
                 child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Icon(Icons.info_outline, color: _cyan),
                   SizedBox(width: 10),
-                  Expanded(child: Text('اختيار الفيديو والمعاينة قبل وبعد تعملان. تأثير المقارنة الحالي معاينة لونية فقط ولا يغيّر الملف الأصلي. خدمة AI Cloud والتصدير النهائي يحتاجان خادم معالجة فعلياً.', style: TextStyle(color: Colors.white70, fontSize: 12))),
+                  Expanded(child: Text('رفع الدقة هنا يتم بتحويل فيديو فعلي على الجهاز باستخدام FFmpeg، وليس تحسين AI. بقية أدوات الذكاء الاصطناعي غير مفعّلة حالياً.', style: TextStyle(color: Colors.white70, fontSize: 12))),
                 ]),
               ),
             ],
@@ -229,16 +331,16 @@ class _StudioHomeState extends State<StudioHome> {
         physics: const NeverScrollableScrollPhysics(),
         childAspectRatio: 1.9,
         children: [
-          _toolTile(icon: Icons.high_quality, title: 'تحسين الفيديو', subtitle: 'رفع الدقة حتى 4K', onTap: _pickVideos),
+          _toolTile(icon: Icons.high_quality, title: 'تحسين الفيديو', subtitle: 'رفع الدقة حتى 4K', onTap: _process4k),
           _toolTile(icon: Icons.music_video_outlined, title: 'TikTok Studio', subtitle: 'تحرير وتجهيز للنشر', onTap: () => _message('النشر المباشر يحتاج ربط حساب TikTok وصلاحيات النشر الرسمية.')),
-          _toolTile(icon: Icons.memory, title: 'AI Upscale', subtitle: 'زيادة الدقة بالذكاء الاصطناعي', onTap: () => _message('واجهة AI Upscale جاهزة للتصميم؛ محرك المعالجة الفعلي يحتاج ربط نموذج مرخّص.')),
-          _toolTile(icon: Icons.graphic_eq, title: 'AI Denoise', subtitle: 'تقليل التشويش', onTap: () => _message('واجهة AI Denoise جاهزة؛ المعالجة الفعلية غير مفعّلة بعد.')),
-          _toolTile(icon: Icons.diamond_outlined, title: 'AI Sharpen', subtitle: 'تحسين وضوح التفاصيل', onTap: () => _message('واجهة AI Sharpen جاهزة؛ المعالجة الفعلية غير مفعّلة بعد.')),
-          _toolTile(icon: Icons.center_focus_strong, title: 'AI Stabilize', subtitle: 'تثبيت الفيديو', onTap: () => _message('واجهة AI Stabilize جاهزة؛ المعالجة الفعلية غير مفعّلة بعد.')),
-          _toolTile(icon: Icons.directions_run, title: 'Frame Interpolation', subtitle: 'زيادة FPS وتنعيم الحركة', onTap: () => _message('واجهة Frame Interpolation جاهزة؛ المعالجة الفعلية غير مفعّلة بعد.')),
-          _toolTile(icon: Icons.water_drop_outlined, title: 'Motion Deblur', subtitle: 'تقليل ضبابية الحركة', onTap: () => _message('واجهة Motion Deblur جاهزة؛ المعالجة الفعلية غير مفعّلة بعد.')),
-          _toolTile(icon: Icons.wb_sunny_outlined, title: 'HDR Enhance', subtitle: 'تحسين الألوان والإضاءة', onTap: () => _message('واجهة HDR Enhance جاهزة؛ المعالجة الفعلية غير مفعّلة بعد.')),
-          _toolTile(icon: Icons.face_retouching_natural, title: 'Face Restore', subtitle: 'تحسين تفاصيل الوجوه', onTap: () => _message('واجهة Face Restore جاهزة؛ المعالجة الفعلية غير مفعّلة بعد.')),
+          _toolTile(icon: Icons.memory, title: 'AI Upscale', subtitle: 'زيادة الدقة بالذكاء الاصطناعي', onTap: () => _message('المعالجة الفعلية لهذه الأداة غير مفعّلة حالياً.')),
+          _toolTile(icon: Icons.graphic_eq, title: 'AI Denoise', subtitle: 'تقليل التشويش', onTap: () => _message('المعالجة الفعلية لهذه الأداة غير مفعّلة حالياً.')),
+          _toolTile(icon: Icons.diamond_outlined, title: 'AI Sharpen', subtitle: 'تحسين وضوح التفاصيل', onTap: () => _message('المعالجة الفعلية لهذه الأداة غير مفعّلة حالياً.')),
+          _toolTile(icon: Icons.center_focus_strong, title: 'AI Stabilize', subtitle: 'تثبيت الفيديو', onTap: () => _message('المعالجة الفعلية لهذه الأداة غير مفعّلة حالياً.')),
+          _toolTile(icon: Icons.directions_run, title: 'Frame Interpolation', subtitle: 'زيادة FPS وتنعيم الحركة', onTap: () => _message('المعالجة الفعلية لهذه الأداة غير مفعّلة حالياً.')),
+          _toolTile(icon: Icons.water_drop_outlined, title: 'Motion Deblur', subtitle: 'تقليل ضبابية الحركة', onTap: () => _message('المعالجة الفعلية لهذه الأداة غير مفعّلة حالياً.')),
+          _toolTile(icon: Icons.wb_sunny_outlined, title: 'HDR Enhance', subtitle: 'تحسين الألوان والإضاءة', onTap: () => _message('المعالجة الفعلية لهذه الأداة غير مفعّلة حالياً.')),
+          _toolTile(icon: Icons.face_retouching_natural, title: 'Face Restore', subtitle: 'تحسين تفاصيل الوجوه', onTap: () => _message('المعالجة الفعلية لهذه الأداة غير مفعّلة حالياً.')),
         ],
       );
 
