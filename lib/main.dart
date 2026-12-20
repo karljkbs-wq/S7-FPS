@@ -132,9 +132,9 @@ class _StudioHomeState extends State<StudioHome> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Text('♛  S7 FPS  •  VIDEO ENHANCEMENT STUDIO', style: TextStyle(color: _cyan, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2)),
                   const SizedBox(height: 10),
-                  const Text('Make Your Gameplay Better'), style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
+                  const Text('Make Your Gameplay Better', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
                   const SizedBox(height: 6),
-                  const Text('استوديو تحسين فيديوهات PUBG و TikTok'), style: TextStyle(color: Colors.white70)),
+                  const Text('استوديو تحسين فيديوهات PUBG و TikTok', style: TextStyle(color: Colors.white70)),
                   const SizedBox(height: 18),
                   SizedBox(
                     width: double.infinity,
